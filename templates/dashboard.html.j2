@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BizFlow Dashboard</title>
+<style>
+  *,*::before,*::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #0d1117;
+    color: #e6edf3;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    min-height: 100vh;
+  }
+  .container { max-width: 1280px; margin: 0 auto; padding: 32px 24px; }
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid #30363d; padding-bottom: 20px; margin-bottom: 32px;
+  }
+  .logo {
+    font-size: 28px; font-weight: 700; letter-spacing: -0.5px;
+    background: linear-gradient(135deg, #58a6ff 0%, #a371f7 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .logo-sub { color: #8b949e; font-size: 13px; margin-top: 2px; }
+  .timestamp { color: #8b949e; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px; margin-bottom: 32px;
+  }
+  .card {
+    background: #161b22; border: 1px solid #30363d; border-radius: 10px;
+    padding: 20px; transition: border-color 0.15s, transform 0.15s;
+  }
+  .card:hover { border-color: #58a6ff; }
+  .stat-label { color: #8b949e; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .stat-value { font-size: 32px; font-weight: 700; line-height: 1; }
+  .stat-success { color: #3fb950; }
+  .stat-failed { color: #f85149; }
+  .stat-running { color: #d29922; }
+  .section-title {
+    font-size: 18px; font-weight: 600; margin: 8px 0 16px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-title::before { content: ''; width: 4px; height: 18px; background: #58a6ff; border-radius: 2px; }
+  .flows-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px; margin-bottom: 32px;
+  }
+  .flow-card {
+    background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 20px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .flow-card h3 { margin: 0; font-size: 16px; color: #e6edf3; }
+  .flow-card p { margin: 0; color: #8b949e; font-size: 13px; flex: 1; }
+  .flow-meta { display: flex; justify-content: space-between; align-items: center; }
+  .flow-steps { color: #58a6ff; font-size: 12px; }
+  .btn {
+    background: #238636; color: white; border: none; border-radius: 6px;
+    padding: 6px 14px; font-size: 13px; font-weight: 500; cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn:hover { background: #2ea043; }
+  .btn:disabled { background: #30363d; cursor: not-allowed; }
+  .btn-running { background: #d29922; }
+  table { width: 100%; border-collapse: collapse; background: #161b22; border-radius: 10px; overflow: hidden; }
+  th { background: #21262d; padding: 12px 14px; text-align: left; font-size: 12px;
+       text-transform: uppercase; letter-spacing: 0.5px; color: #8b949e; border-bottom: 1px solid #30363d; }
+  td { padding: 12px 14px; border-bottom: 1px solid #21262d; font-size: 14px; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #1c2128; }
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 12px;
+    font-size: 12px; font-weight: 500; text-transform: uppercase;
+  }
+  .badge-success { background: rgba(63, 185, 80, 0.15); color: #3fb950; }
+  .badge-failed { background: rgba(248, 81, 73, 0.15); color: #f85149; }
+  .badge-running { background: rgba(210, 153, 34, 0.15); color: #d29922; }
+  .empty { text-align: center; padding: 48px; color: #8b949e; }
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: #161b22; border: 1px solid #30363d; border-radius: 8px;
+    padding: 14px 20px; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    transform: translateY(200px); transition: transform 0.3s;
+    z-index: 1000; max-width: 320px;
+  }
+  .toast.show { transform: translateY(0); }
+  .toast-success { border-left: 4px solid #3fb950; }
+  .toast-error { border-left: 4px solid #f85149; }
+  footer { text-align: center; color: #8b949e; font-size: 13px; padding: 32px 0 16px; }
+  .pulse { animation: pulse 1.5s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <div class="logo">BizFlow</div>
+      <div class="logo-sub">Business Process Automator</div>
+    </div>
+    <div class="timestamp" id="timestamp"></div>
+  </header>
+
+  <div class="stats-grid">
+    <div class="card"><div class="stat-label">Total Ejecuciones</div><div class="stat-value">{{ stats.total_runs }}</div></div>
+    <div class="card"><div class="stat-label">Exitosos</div><div class="stat-value stat-success">{{ stats.success }}</div></div>
+    <div class="card"><div class="stat-label">Fallidos</div><div class="stat-value stat-failed">{{ stats.failed }}</div></div>
+    <div class="card"><div class="stat-label">Archivos Procesados</div><div class="stat-value">{{ stats.total_files }}</div></div>
+    <div class="card"><div class="stat-label">Registros Extraídos</div><div class="stat-value">{{ stats.total_records }}</div></div>
+  </div>
+
+  <h2 class="section-title">Flows disponibles</h2>
+  <div class="flows-grid">
+    {% for flow in flows %}
+    <div class="flow-card">
+      <h3>{{ flow.name }}</h3>
+      <p>{{ flow.description or 'Sin descripción' }}</p>
+      <div class="flow-meta">
+        <span class="flow-steps">{{ flow.steps }} paso{{ 's' if flow.steps != 1 else '' }}</span>
+        <button class="btn" onclick="runFlow('{{ flow.name }}', this)">Ejecutar</button>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty">No hay flows configurados.</div>
+    {% endfor %}
+  </div>
+
+  <h2 class="section-title">Historial de ejecuciones</h2>
+  <table id="runs-table">
+    <thead>
+      <tr>
+        <th>ID</th><th>Flow</th><th>Estado</th><th>Inicio</th>
+        <th>Duración</th><th>Archivos</th><th>Registros</th>
+      </tr>
+    </thead>
+    <tbody id="runs-body">
+      {% for run in runs %}
+      <tr>
+        <td>#{{ run.id }}</td>
+        <td>{{ run.flow_name }}</td>
+        <td><span class="badge badge-{{ run.status }} {% if run.status == 'running' %}pulse{% endif %}">{{ run.status }}</span></td>
+        <td>{{ run.started_at.strftime('%Y-%m-%d %H:%M') if run.started_at else '—' }}</td>
+        <td>{{ '%.1fs'|format(run.duration_seconds) if run.duration_seconds else '—' }}</td>
+        <td>{{ run.files_processed }}</td>
+        <td>{{ run.records_extracted }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="empty">No hay ejecuciones registradas aún.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <footer>BizFlow v1.0.0 · Generado automáticamente</footer>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  function updateTimestamp() {
+    const now = new Date();
+    document.getElementById('timestamp').textContent = now.toLocaleString('es-ES');
+  }
+  updateTimestamp();
+  setInterval(updateTimestamp, 1000);
+
+  function showToast(message, type) {
+    const toast = document.getElementById('toast');
+    toast.textContent = message;
+    toast.className = 'toast show toast-' + (type || 'success');
+    setTimeout(() => { toast.className = 'toast'; }, 3500);
+  }
+
+  async function runFlow(name, btn) {
+    btn.disabled = true;
+    btn.textContent = 'Ejecutando...';
+    btn.classList.add('btn-running');
+    try {
+      const res = await fetch('/api/run/' + encodeURIComponent(name), { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) {
+        showToast('Flow "' + name + '" iniciado', 'success');
+      } else {
+        showToast(data.message || 'Error al ejecutar flow', 'error');
+      }
+    } catch (e) {
+      showToast('Error de red: ' + e.message, 'error');
+    } finally {
+      setTimeout(() => {
+        btn.disabled = false;
+        btn.textContent = 'Ejecutar';
+        btn.classList.remove('btn-running');
+      }, 2000);
+    }
+  }
+
+  async function refreshRuns() {
+    try {
+      const [runsRes, statsRes] = await Promise.all([
+        fetch('/api/runs?limit=50'),
+        fetch('/api/stats'),
+      ]);
+      const runs = await runsRes.json();
+      const stats = await statsRes.json();
+
+      const cards = document.querySelectorAll('.stats-grid .stat-value');
+      if (cards.length >= 5) {
+        cards[0].textContent = stats.total_runs;
+        cards[1].textContent = stats.success;
+        cards[2].textContent = stats.failed;
+        cards[3].textContent = stats.total_files;
+        cards[4].textContent = stats.total_records;
+      }
+
+      const body = document.getElementById('runs-body');
+      if (!runs.length) {
+        body.innerHTML = '<tr><td colspan="7" class="empty">No hay ejecuciones registradas aún.</td></tr>';
+        return;
+      }
+      body.innerHTML = runs.map(r => {
+        const date = r.started_at ? new Date(r.started_at).toLocaleString('es-ES', {year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '—';
+        const dur = r.duration_seconds ? r.duration_seconds.toFixed(1) + 's' : '—';
+        const pulse = r.status === 'running' ? ' pulse' : '';
+        return '<tr><td>#' + r.id + '</td><td>' + r.flow_name + '</td>' +
+               '<td><span class="badge badge-' + r.status + pulse + '">' + r.status + '</span></td>' +
+               '<td>' + date + '</td><td>' + dur + '</td>' +
+               '<td>' + r.files_processed + '</td><td>' + r.records_extracted + '</td></tr>';
+      }).join('');
+    } catch (e) {}
+  }
+
+  setInterval(refreshRuns, 5000);
+</script>
+</body>
+</html>

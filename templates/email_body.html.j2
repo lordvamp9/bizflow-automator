@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<title>BizFlow</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f6f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color:#f4f6f8;padding:32px 0;">
+  <tr><td align="center">
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="600" style="background-color:#ffffff;border-radius:10px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.05);">
+      <tr>
+        <td style="background:linear-gradient(135deg,#1f6feb 0%,#a371f7 100%);padding:28px 32px;">
+          <div style="font-size:24px;font-weight:700;color:#ffffff;letter-spacing:-0.5px;">BizFlow</div>
+          <div style="font-size:13px;color:rgba(255,255,255,0.85);margin-top:2px;">Business Process Automator</div>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:32px;">
+          {% if periodo %}
+          <h2 style="margin:0 0 16px;font-size:20px;color:#24292f;">Reporte: {{ periodo }}</h2>
+          {% else %}
+          <h2 style="margin:0 0 16px;font-size:20px;color:#24292f;">Reporte automatizado</h2>
+          {% endif %}
+          <p style="color:#57606a;font-size:15px;line-height:1.6;margin:0 0 20px;">
+            A continuación encontrarás el resumen generado automáticamente por BizFlow.
+          </p>
+          <table cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color:#f6f8fa;border-radius:8px;margin-bottom:20px;">
+            <tr><td style="padding:20px;">
+              {% for key, value in body_vars.items() if key != 'periodo' %}
+              <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #e1e4e8;">
+                <span style="color:#57606a;font-size:14px;">{{ key | replace('_', ' ') | title }}</span>
+                <strong style="color:#24292f;font-size:14px;">{{ value }}</strong>
+              </div>
+              {% endfor %}
+              {% if total %}
+              <div style="display:flex;justify-content:space-between;padding:6px 0;">
+                <span style="color:#57606a;font-size:14px;">Total</span>
+                <strong style="color:#1f6feb;font-size:16px;">{{ total }}</strong>
+              </div>
+              {% endif %}
+            </td></tr>
+          </table>
+          <p style="color:#57606a;font-size:14px;line-height:1.6;margin:0;">
+            Los archivos detallados se incluyen como adjuntos en este correo.
+          </p>
+        </td>
+      </tr>
+      <tr>
+        <td style="background-color:#f6f8fa;padding:20px 32px;text-align:center;color:#8b949e;font-size:12px;border-top:1px solid #e1e4e8;">
+          Generado automáticamente por <strong style="color:#1f6feb;">BizFlow</strong>
+        </td>
+      </tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>

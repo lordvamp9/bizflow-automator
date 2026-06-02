@@ -1,0 +1,31 @@
+name: reporte-ventas
+description: Limpia el Excel de ventas y genera reporte con métricas
+
+steps:
+  - name: Transformar datos de ventas
+    type: excel_transform
+    config:
+      input_file: ./examples/ventas.xlsx
+      output_file: ./output/ventas_procesadas.xlsx
+      filters:
+        - { column: monto_total, operator: ">", value: 0 }
+      transformations:
+        - { type: strip, column: nombre_cliente }
+        - { type: uppercase, column: ciudad }
+        - { type: remove_dupes, column: id_venta }
+        - { type: sort_desc, column: monto_total }
+      rename_columns:
+        nombre_cliente: cliente
+        monto_total: monto
+      add_columns:
+        - { name: fecha_proceso, value: today }
+
+  - name: Generar reporte de ventas
+    type: report
+    config:
+      input_file: ./output/ventas_procesadas.xlsx
+      output_file: ./output/reporte_ventas.html
+      title: Reporte de Ventas
+      open_browser: true
+      summary_columns: [monto, cantidad]
+      group_by: ciudad

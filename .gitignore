@@ -1,0 +1,17 @@
+.env
+*.pyc
+__pycache__/
+output/
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+~/.bizflow/
+.bizflow/
+*.spec
+*.exe
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,39 @@
+name: factura-processor
+description: Extrae datos de facturas PDF y genera reporte Excel + HTML
+
+steps:
+  - name: Extraer datos de PDFs
+    type: pdf_extract
+    config:
+      input_dir: ./examples/facturas
+      output_file: ./output/facturas_extraidas.xlsx
+      extract_mode: fields
+      fields:
+        numero_factura: "Factura N[°ºo]?[:\\s]+([A-Z0-9\\-]+)"
+        fecha: "Fecha[:\\s]+(\\d{1,2}[/\\-]\\d{1,2}[/\\-]\\d{2,4})"
+        total: "Total[:\\s]+\\$?([\\d,\\.]+)"
+        rut_cliente: "RUT[:\\s]+([\\d\\.\\-kK]+)"
+        cliente: "Cliente[:\\s]+([^\\n]+)"
+
+  - name: Limpiar y ordenar datos
+    type: excel_transform
+    config:
+      input_file: ./output/facturas_extraidas.xlsx
+      output_file: ./output/facturas_limpias.xlsx
+      transformations:
+        - { type: strip, column: numero_factura }
+        - { type: strip, column: rut_cliente }
+        - { type: strip, column: cliente }
+      add_columns:
+        - { name: procesado_en, value: today }
+        - { name: procesado_por, value: BizFlow }
+
+  - name: Generar reporte HTML
+    type: report
+    config:
+      input_file: ./output/facturas_limpias.xlsx
+      output_file: ./output/reporte_facturas.html
+      title: Reporte de Facturas Procesadas
+      open_browser: true
+      summary_columns: [total]
+      group_by: rut_cliente

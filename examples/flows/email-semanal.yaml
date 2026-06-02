@@ -1,0 +1,40 @@
+name: email-semanal
+description: Genera reporte semanal y lo envía por email
+
+steps:
+  - name: Procesar ventas
+    type: excel_transform
+    config:
+      input_file: ./examples/ventas.xlsx
+      output_file: ./output/ventas_semanal.xlsx
+      transformations:
+        - { type: sort_desc, column: monto_total }
+      add_columns:
+        - { name: periodo, value: semanal }
+
+  - name: Generar reporte
+    type: report
+    config:
+      input_file: ./output/ventas_semanal.xlsx
+      output_file: ./output/reporte_semanal.html
+      title: Reporte Semanal de Ventas
+      open_browser: false
+      summary_columns: [monto_total, cantidad]
+      group_by: ciudad
+
+  - name: Enviar email
+    type: email
+    config:
+      to: ["destinatario@empresa.com"]
+      subject: "Reporte Semanal BizFlow"
+      body_template: email_body.html.j2
+      body_vars:
+        periodo: "Esta semana"
+        total: "Ver adjunto"
+      attachments:
+        - ./output/reporte_semanal.html
+        - ./output/ventas_semanal.xlsx
+      smtp_host: smtp.gmail.com
+      smtp_port: 587
+      smtp_user: ${EMAIL_USER}
+      smtp_password: ${EMAIL_PASSWORD}
